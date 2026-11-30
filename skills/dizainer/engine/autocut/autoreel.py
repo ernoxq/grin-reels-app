@@ -103,7 +103,7 @@ def select_takes(phrases: list[Phrase], script: list[str] | None = None, thr: fl
         last = p.words[-1].text.strip() if p.words else ""
         trails = last.endswith(("...", "…", "-", "—"))
         return (prob < 0.45
-                or (n <= 3 and (prob < 0.7 or last.endswith("?") or trails))
+                or (n <= 3 and (prob < 0.5 or last.endswith("?") or trails))
                 or (trails and n <= 7))
 
     keep = []
@@ -124,7 +124,10 @@ def select_takes(phrases: list[Phrase], script: list[str] | None = None, thr: fl
             w in " ".join(q.norm for q in nxt[:2]) for w in p.norm.split())  # "ловить." then "...ловить яркие эмоции"
         trimmed_next = (i + 1 < len(phrases) and phrases[i + 1].words and phrases[i + 1].words[0].cut
                         and not p.words[-1].text.strip().endswith((".", "!", "?", "…")))  # same sentence only
-        if (restart or retold or junk(p) or echo) and not trimmed_next:  # «Я» before trimmed words stays
+        # a short finished opener («Привет.», «Смотрите!») is a greeting, not a mumble: only a restart drops it
+        opener = (i == 0 and p.words and p.words[-1].text.strip().endswith((".", "!"))
+                  and sum(w.prob for w in p.words) / len(p.words) >= 0.3)
+        if (restart or retold or (junk(p) and not opener) or echo) and not trimmed_next:  # «Я» before trimmed words stays
             continue
         keep.append(p)
     return keep

@@ -15,6 +15,7 @@ then: python -m autocut render jobs/r1/spec.json --out jobs/r1/final.mp4
 --music     file.mp3 [--music-db -20]: background track, looped, faded; -16 audible, -20 quiet («тихонько»), -24 barely
 --voice-audio enhanced.wav: the talking clip's audio cleaned in Adobe Podcast Enhance (same recording,
             whole length) replaces the camera audio; montage stays exact. Several clips: put the clip name in the file name
+--denoise   off (default: voice as recorded) | light («убери шум») | strong («сильно шумит»)
 --speed     1.1: whole reel 10% faster, pitch stays (most creators do this); 1.0 off
 --punch     1.0 off, 1.06 subtle, 1.10 strong: every other cut is a bit closer (classic talking-head rhythm)
 """
@@ -44,7 +45,7 @@ PRESETS = {
 
 def look(spec_path: str, captions=None, size=None, y=None, font=None, upper=None, color=None,
          highlight=None, anim=None, punch=None, frame=None, music=None, music_db=None, speed=None,
-         voice_audio=None, _save=True) -> dict:
+         voice_audio=None, denoise=None, _save=True) -> dict:
     sp = Path(spec_path)
     spec = json.loads(sp.read_text())
     if _save:  # remembered for this job: re-plans rebuild spec.json, the look comes back (and shows on the storyboard)
@@ -52,7 +53,7 @@ def look(spec_path: str, captions=None, size=None, y=None, font=None, upper=None
         saved = json.loads(lf.read_text()) if lf.exists() else {}
         new = dict(captions=captions, size=size, y=y, font=font, upper=upper, color=color, highlight=highlight,
                    anim=anim, punch=punch, frame=frame, music=music, music_db=music_db, speed=speed,
-                   voice_audio=voice_audio)
+                   voice_audio=voice_audio, denoise=denoise)
         if captions:  # a preset replaces earlier single tweaks of the captions
             for k in ("size", "font", "upper", "color", "highlight", "anim"):
                 saved.pop(k, None)
@@ -102,6 +103,8 @@ def look(spec_path: str, captions=None, size=None, y=None, font=None, upper=None
             for t in talk:
                 if Path(str(t)).stem.lower() in Path(voice_audio).stem.lower():
                     spec.setdefault("voice_audio", {})[Path(str(t)).name] = str(Path(voice_audio).resolve())
+    if denoise:  # noise reduction only when the person asks: «убери шум» light, «сильно шумит» strong
+        spec["denoise"] = denoise
     if speed is not None:
         spec["speed"] = max(0.8, min(1.3, speed))
     if music:
@@ -111,7 +114,8 @@ def look(spec_path: str, captions=None, size=None, y=None, font=None, upper=None
     sp.write_text(json.dumps(spec, ensure_ascii=False, indent=1))
     return {"captions": {k: cs.get(k) for k in ("font_name", "size", "y", "uppercase", "anim", "mode")},
             "punch": spec.get("aroll_look", {}).get("punch", 1.0), "frame": spec.get("aroll_look", {}).get("frame", "fill"),
-            "music": spec.get("music"), "speed": spec.get("speed", 1.0), "voice_audio": spec.get("voice_audio")}
+            "music": spec.get("music"), "speed": spec.get("speed", 1.0), "voice_audio": spec.get("voice_audio"),
+            "denoise": spec.get("denoise", "off")}
 
 
 def auto_frame(spec_path) -> str | None:
