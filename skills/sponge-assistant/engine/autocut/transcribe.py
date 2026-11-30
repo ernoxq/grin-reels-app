@@ -46,6 +46,23 @@ PRIMER = {
 }
 
 
+SUPPORTED = tuple(PRIMER)  # languages the captions, fillers and phrasing are tuned for
+DEFAULT_LANG = "ru"
+
+
+def pick_language(model, audio) -> str:
+    """Whisper's own guess is unreliable on short or accented clips (it said «la» = Latin for Russian
+    speech and the reel came out 2 s long). Choose only among SUPPORTED, by Whisper's probabilities;
+    if none of them is plausible, fall back to Russian."""
+    try:
+        _, _, probs = model.detect_language(audio)
+    except Exception:
+        return DEFAULT_LANG
+    p = {lang: float(pr) for lang, pr in probs}
+    best = max(SUPPORTED, key=lambda lang: p.get(lang, 0.0))
+    return best if p.get(best, 0.0) >= 0.05 else DEFAULT_LANG
+
+
 def transcribe(path: str, cache: Path, model_size: str = "small", language: str | None = None,
                vocab: str | None = None) -> list[Word]:
     if cache.exists():
@@ -56,10 +73,7 @@ def transcribe(path: str, cache: Path, model_size: str = "small", language: str 
     model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
     audio = _pcm(path)
     if not language:  # know the language first, so the primer is in the right one
-        try:
-            language = model.detect_language(audio)[0]
-        except Exception:
-            language = None
+        language = pick_language(model, audio)
     vf = cache.with_name("vocab.txt")
     vocab = vocab or (vf.read_text().strip() if vf.exists() else "")
     prompt = " ".join(x for x in (PRIMER.get(language or "", ""), vocab) if x) or None

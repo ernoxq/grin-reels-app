@@ -313,13 +313,13 @@ def render_reel(spec: dict, out: Path, quality: str = "high", preview: bool = Fa
     cx = int((sw - W) / 2 - ax * W / 2)
     cy = int((sh - H) / 2 + ay * H / 2)
     vlabels, alabels = [], []
-    mf = Path(spec["_base"]) / "mute.json"
-    mutes = []  # mute.json is applied as cuts (snap_voice), never as a muted hole
+    # mute.json (quiet.py) is applied as cuts in snap_voice, never as a muted hole
     from .audioclean import clean
-    vsrc = {}  # talking clips with cleaned voice (denoise + -14 LUFS), cached in the job folder
+    vsrc = {}  # talking clips: smacks ducked, -14 LUFS (denoise only if asked), cached in the job folder
     for key in {seg["src"] for seg in spec["voice"]}:
         va = (spec.get("voice_audio") or {}).get(Path(str(_src(spec, key))).name)  # Adobe Enhance etc.
-        vsrc[key] = _src(spec, key) if spec.get("raw_audio") else clean(_src(spec, key), Path(spec["_base"]) / "clean", voice=va)
+        vsrc[key] = _src(spec, key) if spec.get("raw_audio") else clean(_src(spec, key), Path(spec["_base"]) / "clean", voice=va,
+                                                                       denoise=spec.get("denoise", "off"))
     punch = float(look["punch"]) if look.get("punch") is not None else 1.04  # every other cut 4% closer: hides jump cuts
     for k, seg in enumerate(spec["voice"]):
         i = add_input(vsrc[seg["src"]], seg["in"], seg["dur"])
@@ -348,17 +348,8 @@ def render_reel(spec: dict, out: Path, quality: str = "high", preview: bool = Fa
                       f"{grade},format=yuv420p,setpts=PTS-STARTPTS[av{k}]")
         if spd != 1.0:  # faster: picture by timestamps, voice by tempo (pitch stays)
             fc[-1] = fc[-1].replace(f"setpts=PTS-STARTPTS[av{k}]", f"setpts=(PTS-STARTPTS)/{spd}[av{k}]")
-        if spd != 1.0 and f"setpts=(PTS-STARTPTS)/{spd}[av{k}]" not in fc[-1]:
-            fc[-1] = fc[-1].replace(f"setpts=PTS-STARTPTS[av{k}]", f"setpts=(PTS-STARTPTS)/{spd}[av{k}]")
         fd = min(0.035, seg["dur"] / 4)  # 35 ms fades: no clicks and no jumping room tone at cuts
-        rng = []  # quiet.py: muted pauses (source time) that fall in this piece
-        for m in mutes:
-            if Path(m["src"]).name == Path(str(spec["sources"][seg["src"]])).name:
-                a, b = max(m["from"], seg["in"]) - seg["in"], min(m["to"], seg["in"] + seg["dur"]) - seg["in"]
-                if b - a > 0.02:
-                    rng.append((a, b))
-        duck = "".join(f",volume=0.03:enable='between(t,{a:.3f},{b:.3f})'" for a, b in rng)
-        fc.append(f"[{i}:a]aresample=48000,asetpts=PTS-STARTPTS{duck},afade=t=in:d={fd:.3f},"
+        fc.append(f"[{i}:a]aresample=48000,asetpts=PTS-STARTPTS,afade=t=in:d={fd:.3f},"
                   f"afade=t=out:st={seg['dur'] - fd:.4f}:d={fd:.3f}{f',atempo={spd}' if spd != 1.0 else ''}[aa{k}]")
         vlabels.append(f"[av{k}]")
         alabels.append(f"[aa{k}]")
@@ -474,7 +465,7 @@ def render_reel(spec: dict, out: Path, quality: str = "high", preview: bool = Fa
         fc.append("[voice][mus]amix=inputs=2:normalize=0:duration=first[amx]")
         amix = "[amx]"
     fc.append(f"{amix}afade=t=out:st={dur - max(fo, 0.05):.4f}:d={max(fo, 0.05):.4f},"
-              f"alimiter=limit=0.97,atrim=0:{dur:.4f}[aout]")
+              f"alimiter=limit=0.84:attack=3:release=80:level=disabled,atrim=0:{dur:.4f}[aout]")
 
     enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "26"] if preview else _final_encoder(quality)
     cmd = [FFMPEG, "-y", "-hide_banner", "-loglevel", "error", *inputs, "-filter_complex", ";".join(fc),

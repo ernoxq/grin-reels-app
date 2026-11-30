@@ -4,8 +4,8 @@ Cuts typed by hand ("cut 12.4 to 13.1") or taken from word timestamps often land
 mid-phoneme, so the first/last sound of a word gets eaten and the hard edge clicks.
 snap_voice() listens at every segment edge: a piece starts where the voice really starts (a sound
 lasting >= 60 ms above the speech threshold, so lip smacks and breaths before a word are left out)
-and ends after the word's natural decay. Short clicks inside kept pauses are listed in seg["duck"]
-and ducked by the renderer. Captions, titles, B-roll and overlays are re-timed so nothing drifts.
+and ends after the word's natural decay. Mouth smacks left inside kept pauses are ducked in
+audioclean.smacks() for every output. Captions, titles, B-roll and overlays are re-timed so nothing drifts.
 """
 from __future__ import annotations
 
@@ -137,43 +137,6 @@ def _speech_mask(d: np.ndarray, thr: float) -> np.ndarray:
         else:
             i += 1
     return m
-
-
-def clicks(d: np.ndarray, s: float, e: float) -> list[tuple[float, float]]:
-    """Mouth noise between words (цоканье, чмоки, вдохи): inside a kept piece find real pauses —
-    >= 250 ms with no sound of speech level lasting >= 60 ms (words always have such runs; clicks and
-    smacks are shorter or quieter) — and duck their inside, leaving 50 ms at both edges so word tails
-    and attacks stay. Seconds relative to the piece start."""
-    a, b = max(0, int(s * 100)), min(len(d), int(e * 100))
-    seg = d[a:b]
-    if len(seg) < 30:
-        return []
-    loud = float(np.percentile(seg, 95)) - 20  # speech level for this piece
-    up = seg > loud
-    word = np.zeros(len(seg), bool)
-    i = 0
-    while i < len(seg):
-        if up[i]:
-            j = i
-            while j < len(seg) and up[j]:
-                j += 1
-            if j - i >= 6:
-                word[i:j] = True
-            i = j
-        else:
-            i += 1
-    out, i = [], 0
-    while i < len(seg):
-        if word[i]:
-            i += 1
-            continue
-        j = i
-        while j < len(seg) and not word[j]:
-            j += 1
-        if j - i >= 25 and i > 0 and j < len(seg):  # a pause between two words of this piece
-            out.append((round((i + 5) / 100, 3), round((j - 5) / 100, 3)))
-        i = j
-    return out
 
 
 def _breathe(d: np.ndarray, s2: float, e2: float, thr: float, lo: float, hi: float) -> tuple[float, float]:
