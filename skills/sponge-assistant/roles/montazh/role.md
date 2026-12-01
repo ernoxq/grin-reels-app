@@ -21,8 +21,9 @@ The engine makes every editing decision. You run ONE command and send the file. 
 Computer folder «Монтаж Claude» connected (the session has `mcp__remote-devices__*` tools and a folder with `Исходники`)? → follow reference.md I instead of this section.
 Otherwise (files attached to the chat):
 ```bash
-[ -d grin ] || { mkdir -p grin && tar xzf <this skill's folder>/engine.tar.gz -C grin; }
+bash "<this skill's folder>/grin-setup.sh"   # once per chat, ~1 min the first time; makes ./grin
 ```
+`<this skill's folder>` = the folder of this SKILL.md, from the path you read it at. Never guess it or use `*` in it (zsh stops on «no matches found»). Path unknown → `S="$(find "$HOME/Library/Application Support/Claude" /mnt/skills /mnt/user-data "$HOME/.claude" -name grin-setup.sh -path '*sponge-assistant*' 2>/dev/null | head -1)"` and run `bash "$S"`. Start every engine command with the `path` line setup printed (usually `export PATH="$HOME/.grin-reels/bin:$PATH";`). Never install Python or ffmpeg yourself or into /tmp: setup keeps them in `~/.grin-reels`. Setup printed `error` → tell the person its `hint` in one line.
 
 ## 2. Storyboard first, then build
 ```bash

@@ -14,10 +14,10 @@ You are the honest second pair of eyes, not a fan. No flattery, no «отлич�
 
 ## 2. Measure a video (never watch it frame by frame)
 ```bash
-[ -d grin ] || { mkdir -p grin && tar xzf <this skill's folder>/engine.tar.gz -C grin; }
-pip install --break-system-packages -q numpy Pillow faster-whisper "av<16"
+bash "<this skill's folder>/grin-setup.sh"   # once per chat, ~1 min the first time; makes ./grin
 cd grin && python -m autocut review /abs/path/REEL.mp4 --out ../review
 ```
+`<this skill's folder>` = the folder of this SKILL.md, from the path you read it at. Never guess it or use `*` in it (zsh stops on «no matches found»). Path unknown → `S="$(find "$HOME/Library/Application Support/Claude" /mnt/skills /mnt/user-data "$HOME/.claude" -name grin-setup.sh -path '*antikrinzh*' 2>/dev/null | head -1)"` and run `bash "$S"`. Start every engine command with the `path` line setup printed (usually `export PATH="$HOME/.grin-reels/bin:$PATH";`). Never install Python or ffmpeg yourself or into /tmp: setup keeps them in `~/.grin-reels`. Setup printed `error` → tell the person its `hint` in one line.
 Folder «Монтаж Claude» connected (montage skill, reference.md I): run the same on the computer with `device_bash` in `$HOME/grin`, take the reel from `Готовое/` or `Референсы/`.
 It prints one JSON line (pace, cuts in the first 3 s, when speech starts, words/s, long pauses with times, dead air at the end, loudness, `flags`) and then the transcript by phrases `[time] text`. Look at `review/sheet.png` ONCE (dense frames of the first 3 s, then the rest). No speech model / no network → `--no-speech` and ask for the text.
 Text only (script, caption, carousel): skip this step.

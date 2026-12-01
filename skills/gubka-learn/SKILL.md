@@ -32,7 +32,8 @@ Never deliver a first version in a different format than the reference: «пох
 
 ## Quick mode - just someone else's finished reel (use this by default)
 The engine ships inside this skill as `engine.tar.gz`.
-1. Unpack it into the workspace with `[ -d grin ] || { mkdir -p grin && tar xzf <this skill's folder>/engine.tar.gz -C grin; } && cd grin`, then run `pip install --break-system-packages numpy Pillow fonttools faster-whisper "av<16" opencv-python-headless resvg-py`.
+1. Set it up with `bash "<this skill's folder>/grin-setup.sh" && cd grin` (once per chat; it also installs Python packages and ffmpeg).
+`<this skill's folder>` = the folder of this SKILL.md, from the path you read it at. Never guess it or use `*` in it (zsh stops on «no matches found»). Path unknown → `S="$(find "$HOME/Library/Application Support/Claude" /mnt/skills /mnt/user-data "$HOME/.claude" -name grin-setup.sh -path '*gubka-learn*' 2>/dev/null | head -1)"` and run `bash "$S"`. Start every engine command with the `path` line setup printed (usually `export PATH="$HOME/.grin-reels/bin:$PATH";`). Never install Python or ffmpeg yourself or into /tmp: setup keeps them in `~/.grin-reels`. Setup printed `error` → tell the person its `hint` in one line.
 2. Run `python -m autocut style-from-ref REF1.mp4 [REF2.mp4 ... up to 5] --name ref_<short_name>`. This measures the editing pace, the share of B&W shots and the music under the voice. It saves colour reference frames, so every new video gets its own LUT toward that colour. It writes `styles/ref_<name>.json`.
 3. Open `library/looks/ref_<name>/sheet.png` **once** and set only what eyes can judge, in that style file:
    - `caption_style`: `mode` is `phrase` for short phrases or `words` for 1–3 big words with the spoken word lit up. Also set the font (the closest free one; folders are listed in the auto-edit skill), size, `y`, colour, `uppercase`, `box` (plate) and `pop`.

@@ -11,10 +11,10 @@ The engine (`engine.tar.gz`, same as grin-reel-auto-edit plus `autocut/studio.py
 
 ## 1. Setup and the talk (same as auto-edit)
 ```bash
-[ -d grin ] || { mkdir -p grin && tar xzf <this skill's folder>/engine.tar.gz -C grin; }
-pip install --break-system-packages -q numpy Pillow fonttools faster-whisper "av<16" opencv-python-headless resvg-py onnxruntime pycapcut
+bash "<this skill's folder>/grin-setup.sh" --studio   # once per chat, ~1 min the first time; makes ./grin
 nohup bash grin/run.sh <talking video(s)> --all-talking --plan --out grin/jobs/s1 > grin/out.txt 2>&1 &
 ```
+`<this skill's folder>` = the folder of this SKILL.md, from the path you read it at. Never guess it or use `*` in it (zsh stops on «no matches found»). Path unknown → `S="$(find "$HOME/Library/Application Support/Claude" /mnt/skills /mnt/user-data "$HOME/.claude" -name grin-setup.sh -path '*grin-reel-studio*' 2>/dev/null | head -1)"` and run `bash "$S"`. Start every engine command with the `path` line setup printed (usually `export PATH="$HOME/.grin-reels/bin:$PATH";`). Never install Python or ffmpeg yourself or into /tmp: setup keeps them in `~/.grin-reels`. Setup printed `error` → tell the person its `hint` in one line.
 Fix recognition mistakes with `--fix "wrong words=right words"` (several words are fine now), re-plan, then `python -m autocut finish grin/jobs/s1` (inside `grin`) - the studio uses the job's cuts, captions and sound (voice + music).
 
 Ask the person for (only what is missing): their photo for the name plate, their name/role, and - important - **the widest take of the same recording** (horizontal is best). Pass it as `--video`; the engine aligns it by sound automatically. If they only have a tight vertical crop, warn once: «по бокам будут ровные срезы - лучше снимать с запасом по бокам и до стола».
