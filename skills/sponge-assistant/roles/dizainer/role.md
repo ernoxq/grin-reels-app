@@ -30,10 +30,10 @@ Their text → use it, only split it into slides. No text → write it by the `s
 
 ## 4. Build
 ```bash
-[ -d grin ] || { mkdir -p grin && tar xzf <this skill's folder>/engine.tar.gz -C grin; }
-pip install --break-system-packages -q numpy Pillow fonttools
+bash "<this skill's folder>/grin-setup.sh"   # once per chat, ~1 min the first time; makes ./grin
 cd grin && python -m autocut design ../slides.json --out ../design [--taste /abs/taste_x.json] [--canvas <canvas folder>]
 ```
+`<this skill's folder>` = the folder of this SKILL.md, from the path you read it at. Never guess it or use `*` in it (zsh stops on «no matches found»). Path unknown → `S="$(find "$HOME/Library/Application Support/Claude" /mnt/skills /mnt/user-data "$HOME/.claude" -name grin-setup.sh -path '*sponge-assistant*' 2>/dev/null | head -1)"` and run `bash "$S"`. Start every engine command with the `path` line setup printed (usually `export PATH="$HOME/.grin-reels/bin:$PATH";`). Never install Python or ffmpeg yourself or into /tmp: setup keeps them in `~/.grin-reels`. Setup printed `error` → tell the person its `hint` in one line.
 It prints JSON: `slides` (PNGs), `sheet`, `editor` (an HTML file), `warnings`, and with `--canvas` a `canvas` block. Fix every warning (shorten the text, cut a list item) and run again (1 s). Look at `sheet` ONCE: nothing cut off, accents on the right words.
 
 ## 5. Deliver: on the Design canvas, so they edit by hand

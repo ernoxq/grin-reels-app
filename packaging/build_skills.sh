@@ -7,7 +7,7 @@ S=skills
 
 core() {  # python engine only
   rm -rf "$1"; mkdir -p "$1"
-  cp -r autocut LICENSE.md THIRD_PARTY_NOTICES.md "$1"/
+  cp -r autocut LICENSE.md THIRD_PARTY_NOTICES.md setup_env.sh "$1"/
   find "$1" -name __pycache__ -prune -exec rm -rf {} +
 }
 
@@ -40,7 +40,7 @@ rm -rf $G; mkdir -p $G/roles
 cp $S/_sponge-assistant/SKILL.md $G/
 role() {  # $1 = source skill, $2 = role folder: body without the frontmatter, plus its reference.md
   mkdir -p $G/roles/$2
-  awk 'BEGIN{n=0} /^---$/ && n<2 {n++; next} n>=2' $S/$1/SKILL.md > $G/roles/$2/role.md
+  awk 'BEGIN{n=0} /^---$/ && n<2 {n++; next} n>=2' $S/$1/SKILL.md | sed "s/-path '\*$1\*'/-path '*sponge-assistant*'/" > $G/roles/$2/role.md
   [ -f $S/$1/reference.md ] && cp $S/$1/reference.md $G/roles/$2/ || true
 }
 role grin-reel-auto-edit montazh
@@ -62,6 +62,7 @@ for d in sponge-assistant grin-reel-auto-edit grin-reel-studio gubka-learn dizai
   if [ -d "$T/$d/engine" ]; then
     tar -C "$T/$d/engine" --exclude='__pycache__' --exclude='.DS_Store' -czf "$T/$d/engine.tar.gz" .
     rm -rf "$T/$d/engine"
+    cp ../packaging/grin-setup.sh "$T/$d/"   # unpacks the engine to ~/.grin-reels, sets up python + ffmpeg
   fi
   (cd "$T" && zip -qr "$OLDPWD/$d.zip" "$d" -x '*.DS_Store' -x '*/__pycache__/*')
   n=$(unzip -Z1 "$d.zip" | wc -l); [ "$n" -le 200 ] || { echo "TOO MANY FILES ($n): $d.zip"; exit 1; }

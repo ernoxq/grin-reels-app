@@ -102,11 +102,11 @@ F="$HOME/mnt/<folder>"; nohup bash run.sh "$F/Исходники/"* --plan --out
   --export capcut [--capcut-root "$HOME/mnt/CapCut/User Data/Projects/com.lveditor.draft"] \
   --map "$HOME/mnt/<folder>=<real path of that folder>" ["$HOME/mnt/CapCut=<real path of CapCut folder>"] > $HOME/out.txt 2>&1 &
 ```
-Real paths: `get_device_info.connectedFolders`. Poll `sleep 170; tail -25 $HOME/out.txt` (device_bash stops at 180 s; the job keeps running). Show the plan as in section 2, then `cd $HOME/grin && nohup python3 -m autocut finish jobs/r1 > $HOME/out.txt 2>&1 &`.
+Real paths: `get_device_info.connectedFolders`. Poll `sleep 170; tail -25 $HOME/out.txt` (device_bash stops at 180 s; the job keeps running). Show the plan as in section 2, then `export PATH="$HOME/.grin-reels/bin:$PATH"; cd $HOME/grin && nohup python3 -m autocut finish jobs/r1 > $HOME/out.txt 2>&1 &`.
 - CapCut: ask once to connect `~/Movies/CapCut` (device_request_folder_access) and pass `--capcut-root`; the reel appears after CapCut is restarted (Cmd+Q, open). Without it the project is left in `Готовое/<name> - проект/CapCut/`: «скопируй эту папку в папку проектов CapCut».
 - Result: `Готовое/<name>.mp4` + the CapCut project. Say where in one line; don't send the video into the chat unless asked.
 - No `device_bash`, only file tools: stage the files, build in the cloud (section 2), write `final.mp4` back with `device_commit_files` (send it with SendUserFile first, commit by file_uuid). No CapCut project in this case.
-- On a Mac the engine needs `install.sh` once (ffmpeg + Python). If `run.sh` says ffmpeg is missing: «Один раз запусти install.sh из архива GRIN Reels».
+- `run.sh` sets up Python and ffmpeg on the Mac by itself the first time (~1 min, kept in `~/.grin-reels`, never /tmp). It printed `error` → tell the person its `hint` in one line. Other engine commands here start with `export PATH="$HOME/.grin-reels/bin:$PATH";`.
 
 ## J. Motion graphics and references by link
 Animated GRIN text, offer when a number, a name, a step or a key phrase deserves it:
